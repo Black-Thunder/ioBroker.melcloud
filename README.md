@@ -33,7 +33,7 @@ Discussion:
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
+### 4.0.1 (2026-12-10)
 
 - Added a deviceUnreachable state for ioBroker device detection while retaining deviceOnline for existing scripts and visualizations.
 
@@ -54,11 +54,6 @@ Discussion:
 ### 3.0.2 (2025-12-07)
 
 - (Black-Thunder) Dependencies were updated
-
-### 3.0.1 (2025-08-13)
-
-- (Black-Thunder) Setting a state value is now more tolerant of strings.
-- (Black-Thunder) Fixed a bug that caused subsequent commands to fail after a failed state change.
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
