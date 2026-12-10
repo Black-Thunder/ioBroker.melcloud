@@ -51,6 +51,7 @@ Nachdem die Adapter-Instanz (X) erfolgreich (=grün) gestartet wurde, werden die
 | deviceName        |   X    |    -     | Name des Geräts                                                    |
 | deviceType        |   X    |    -     | Gerätetyp                                                          |
 | deviceOnline      |   X    |    -     | Gibt an, ob das Gerät erreichbar ist                               |
+| deviceUnreachable |   X    |    -     | Ist wahr, wenn MELCloud das Gerät als offline meldet                |
 | errorMessages     |   X    |    -     | Enthält die aktuellen Fehlermeldungen des Geräts (falls vorhanden) |
 | errorCode         |   X    |    -     | Enthält den aktuellen Fehlercode des Geräts (8000 = Kein Fehler)   |
 | floorId           |   X    |    -     | Zugeordnete Etagen-ID                                              |
@@ -115,6 +116,7 @@ Hier werden die Verbrauchsdaten für den angeforderten Berichtszeitraum abgelegt
 | deviceName                 |   X    |    -     | Name des Geräts                                                    |
 | deviceType                 |   X    |    -     | Gerätetyp                                                          |
 | deviceOnline               |   X    |    -     | Gibt an, ob das Gerät erreichbar ist                               |
+| deviceUnreachable          |   X    |    -     | Ist wahr, wenn MELCloud das Gerät als offline meldet                |
 | errorMessages              |   X    |    -     | Enthält die aktuellen Fehlermeldungen des Geräts (falls vorhanden) |
 | errorCode                  |   X    |    -     | Enthält den aktuellen Fehlercode des Geräts (8000 = Kein Fehler)   |
 | floorId                    |   X    |    -     | Zugeordnete Etagen-ID                                              |
@@ -184,6 +186,7 @@ Hier werden die Verbrauchsdaten für den angeforderten Berichtszeitraum abgelegt
 | deviceName            |   X    |    -     | Name des Geräts                                                    |
 | deviceType            |   X    |    -     | Gerätetyp                                                          |
 | deviceOnline          |   X    |    -     | Gibt an, ob das Gerät erreichbar ist                               |
+| deviceUnreachable     |   X    |    -     | Ist wahr, wenn MELCloud das Gerät als offline meldet                |
 | errorMessages         |   X    |    -     | Enthält die aktuellen Fehlermeldungen des Geräts (falls vorhanden) |
 | errorCode             |   X    |    -     | Enthält den aktuellen Fehlercode des Geräts (8000 = Kein Fehler)   |
 | floorId               |   X    |    -     | Zugeordnete Etagen-ID                                              |

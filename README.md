@@ -33,6 +33,10 @@ Discussion:
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+
+- Added a deviceUnreachable state for ioBroker device detection while retaining deviceOnline for existing scripts and visualizations.
+
 ### 4.0.0 (2026-08-26)
 
 - (Black-Thunder) Adapter requires node.js >= 22, js-controller >=7.2.2 and admin >=7.9.0 now

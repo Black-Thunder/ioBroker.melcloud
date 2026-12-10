@@ -51,6 +51,7 @@ After successful start of the adapter instance (X), your devices are queried by 
 | deviceName        |  X   |   -   | Name of the device                                              |
 | deviceType        |  X   |   -   | Type of the device                                              |
 | deviceOnline      |  X   |   -   | Indicates if device is reachable                                |
+| deviceUnreachable |  X   |   -   | True when MELCloud reports the device as offline                |
 | errorMessages     |  X   |   -   | Contains the current error messages of the device (if any)      |
 | errorCode         |  X   |   -   | Contains the current error code of the device (8000 = No error) |
 | floorId           |  X   |   -   | Assigned floor ID                                               |
@@ -115,6 +116,7 @@ Here are the actual power consumption values for the selected period of time sto
 | deviceName                 |   X    |    -     | Name of the device                                              |
 | deviceType                 |   X    |    -     | Type of device                                                  |
 | deviceOnline               |   X    |    -     | Indicates if device is reachable                                |
+| deviceUnreachable          |   X    |    -     | True when MELCloud reports the device as offline                |
 | errorMessages              |   X    |    -     | Contains the current error messages of the device (if any)      |
 | errorCode                  |   X    |    -     | Contains the current error code of the device (8000 = No error) |
 | floorId                    |   X    |    -     | Assigned floor ID                                               |
@@ -184,6 +186,7 @@ Here are the actual power consumption values for the selected period of time sto
 | deviceName            |   X    |    -     | Name of the device                                              |
 | deviceType            |   X    |    -     | Type of the device                                              |
 | deviceOnline          |   X    |    -     | Indicates if device is reachable                                |
+| deviceUnreachable     |   X    |    -     | True when MELCloud reports the device as offline                |
 | errorMessages         |   X    |    -     | Contains the current error messages of the device (if any)      |
 | errorCode             |   X    |    -     | Contains the current error code of the device (8000 = No error) |
 | floorId               |   X    |    -     | Assigned floor ID                                               |
