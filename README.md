@@ -35,6 +35,7 @@ Discussion:
 -->
 ### __WORK IN PROGRESS__
 
+- Isolate commands and credential subscriptions when MELCloud instances share a compact-mode process.
 - Retry transient login and polling failures with increasing delays, honor MELCloud rate limits and cancel pending requests on shutdown.
 - Acknowledge repeated controls, restore the last known device value on command failure and reset report buttons after each request.
 - Removed session keys, request and response bodies, personal names and raw errors from adapter logs.

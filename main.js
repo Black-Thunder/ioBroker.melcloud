@@ -99,35 +99,45 @@ class Melcloud extends utils.Adapter {
 	async subscribeToCredentialChanges() {
 		this.log.debug(`Subscribing to credential changes.`);
 
-		this.credentialUnsubscribe = await utils.Credentials.subscribeCredentials(
+		const unsubscribe = await utils.Credentials.subscribeCredentials(
 			this,
 			this.config.melCloudCredentialId,
-			async (_id, credential) => {
-				if (this.unloading) {
-					return;
-				}
-				if (
-					!credential ||
-					utils.Credentials.getCredentialForm(credential.values) !== "login" ||
-					!credential.values.login ||
-					!credential.values.password
-				) {
-					this.cloud?.stopPolling();
-					this.deviceObjects.length = 0;
-					this.confirmedValues.clear();
-					this.log.warn("The selected credential was removed or is incomplete. MELCloud connection stopped.");
-					await this.setAdapterConnectionState(false);
-					return;
-				}
-				this.log.info("The selected credential changed. Reconnecting to MELCloud...");
-				await this.connectToCloud({
-					login: credential.values.login.toString(),
-					password: credential.values.password.toString(),
+			(_id, credential) => {
+				return this.onCredentialChange(credential?.values).catch(error => {
+					this.log.error(`Failed to apply credential change (${describeError(error)}).`);
 				});
 			},
 		);
 
+		// Registration can finish after the instance has already been stopped.
+		if (this.unloading) {
+			await unsubscribe();
+			return;
+		}
+		this.credentialUnsubscribe = unsubscribe;
 		this.log.debug(`Subscribed to credential changes.`);
+	}
+
+	async onCredentialChange(values) {
+		if (this.unloading) {
+			return;
+		}
+		if (!values || utils.Credentials.getCredentialForm(values) !== "login" || !values.login || !values.password) {
+			this.disconnectCloud();
+			this.log.warn("The selected credential was removed or is incomplete. MELCloud connection stopped.");
+			await this.setAdapterConnectionState(false);
+			return;
+		}
+		this.log.info("The selected credential changed. Reconnecting to MELCloud...");
+		await this.connectToCloud({ login: values.login.toString(), password: values.password.toString() });
+	}
+
+	disconnectCloud() {
+		this.cloud?.stopPolling();
+		this.cloud = null;
+		this.deviceObjects.length = 0;
+		this.confirmedValues.clear();
+		this.commandQueues.clear();
 	}
 
 	async setAdapterConnectionState(isConnected) {
@@ -457,9 +467,7 @@ class Melcloud extends utils.Adapter {
 		if (this.unloading) {
 			return;
 		}
-		this.cloud?.stopPolling();
-		this.deviceObjects.length = 0;
-		this.confirmedValues.clear();
+		this.disconnectCloud();
 		const cloud = new cloudPlatform.MelCloudPlatform(this, credentials);
 		this.cloud = cloud;
 		await this.setAdapterConnectionState(false);
@@ -473,14 +481,13 @@ class Melcloud extends utils.Adapter {
 	async onUnload(callback) {
 		try {
 			this.unloading = true;
-			this.cloud?.stopPolling();
-			await this.setAdapterConnectionState(false);
-
-			this.deviceObjects.length = 0;
-
-			if (this.credentialUnsubscribe) {
-				await this.credentialUnsubscribe();
-				this.credentialUnsubscribe = null;
+			const unsubscribe = this.credentialUnsubscribe;
+			this.credentialUnsubscribe = null;
+			try {
+				this.disconnectCloud();
+				await this.setAdapterConnectionState(false);
+			} finally {
+				await unsubscribe?.();
 			}
 
 			this.log.debug("onUnload(): Cleaned everything up...");
@@ -497,7 +504,7 @@ class Melcloud extends utils.Adapter {
 	 * @param {ioBroker.State | null | undefined} state
 	 */
 	async onStateChange(id, state) {
-		if (this.unloading) {
+		if (this.unloading || !id.startsWith(`${this.namespace}.`)) {
 			return;
 		}
 		if (!state) {
@@ -537,6 +544,7 @@ class Melcloud extends utils.Adapter {
 		const device = this.deviceObjects.find(obj => String(obj.id) === deviceId);
 		const aggregate = relative === "reports.getCumulatedPowerConsumptionReport";
 		if (aggregate || option === commonDefines.CommonDeviceStateIDs.GetPowerConsumptionReport) {
+			const cloud = this.cloud;
 			try {
 				if (aggregate) {
 					await this.GetCumulatedReport();
@@ -544,7 +552,9 @@ class Melcloud extends utils.Adapter {
 					await device.getPowerConsumptionReport();
 				}
 			} finally {
-				await this.setState(relative, false, true);
+				if (!this.unloading && cloud === this.cloud) {
+					await this.setState(relative, false, true);
+				}
 			}
 			return;
 		}
@@ -582,13 +592,16 @@ class Melcloud extends utils.Adapter {
 	}
 
 	async GetCumulatedReport() {
+		const cloud = this.cloud;
 		const devices = this.deviceObjects.filter(device => typeof device.getPowerConsumptionReport === "function");
 		if (!devices.length) {
 			this.log.warn("No devices available for the power consumption report.");
 			return;
 		}
 		await Promise.all(devices.map(device => device.getPowerConsumptionReport(true)));
-		await this.UpdateCumulatedReportData(devices);
+		if (!this.unloading && cloud === this.cloud) {
+			await this.UpdateCumulatedReportData(devices);
+		}
 	}
 
 	async UpdateCumulatedReportData(deviceObjs) {
@@ -867,8 +880,7 @@ class Melcloud extends utils.Adapter {
 	}
 }
 
-// @ts-expect-error parent is a valid property on module
-if (module.parent) {
+if (require.main !== module) {
 	// Export the constructor in compact mode
 	/**
 	 * @param {Partial<ioBroker.AdapterOptions>} [options]
