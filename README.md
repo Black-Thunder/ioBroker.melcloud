@@ -50,8 +50,7 @@ Session and device refresh warnings appear after three consecutive failures. Adm
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
-
-### **WORK IN PROGRESS**
+### 4.1.0 (2026-12-26)
 
 - (Black-Thunder) Added `getHealth` for MELCloud account, polling and TLS issues in Admin's system health check.
 - (Black-Thunder) Isolate commands and credential subscriptions when MELCloud instances share a compact-mode process.
@@ -76,10 +75,6 @@ Session and device refresh warnings appear after three consecutive failures. Adm
 ### 3.0.3 (2026-01-21)
 
 - (Black-Thunder) Setting ATW device zone operation modes was fixed
-- (Black-Thunder) Dependencies were updated
-
-### 3.0.2 (2025-12-07)
-
 - (Black-Thunder) Dependencies were updated
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)

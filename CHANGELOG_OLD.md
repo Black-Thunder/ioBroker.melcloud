@@ -1,9 +1,13 @@
 # Older changes
+## 3.0.2 (2025-12-07)
+
+- (Black-Thunder) Dependencies were updated
+
+
 ## 3.0.1 (2025-08-13)
 
 - (Black-Thunder) Setting a state value is now more tolerant of strings.
 - (Black-Thunder) Fixed a bug that caused subsequent commands to fail after a failed state change.
-
 
 ## 3.0.0 (2025-07-29)
 
