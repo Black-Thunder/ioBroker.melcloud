@@ -120,8 +120,11 @@ Use `npm ci` for a clean dependency installation when required.
 | `npm run test:integration` | Start the adapter with a real js-controller using `@iobroker/testing` |
 
 - Add focused `*.test.js` tests alongside the affected code. Follow the Mocha
-  setup in `test/mocharc.custom.json` and `test/mocha.setup.js`. Existing tests
-  use Chai. The sample in `main.test.js` does not exercise adapter behavior.
+  setup in `test/mocharc.custom.json` and `test/mocha.setup.js`. Use
+  `node:assert/strict` for assertions.
+- When updating Mocha, recheck the scoped `glob` and `minimatch` overrides in
+  `package.json`. Remove them once the upstream versions pass `npm audit`
+  and verify test discovery after a clean `npm ci`.
 - Mock MELCloud requests and use synthetic data. Never use real accounts or
   control physical devices in automated tests. Cover failure paths as well as
   successful updates. Add integration checks in `test/integration.js` where useful.
