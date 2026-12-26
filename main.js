@@ -156,11 +156,16 @@ class Melcloud extends utils.Adapter {
 				continue;
 			}
 
-			const deviceIdTemp = id.replace(prefix, "");
-			const deviceId = parseInt(deviceIdTemp.substring(0, deviceIdTemp.lastIndexOf(".")), 10);
+			const segment = id.slice(prefix.length).split(".")[0];
+			const deviceId = Number(segment);
 
 			// Add each device only one time
-			if (!isNaN(deviceId) && !this.currentKnownDeviceIDs.includes(deviceId)) {
+			if (
+				Number.isSafeInteger(deviceId) &&
+				deviceId > 0 &&
+				String(deviceId) === segment &&
+				!this.currentKnownDeviceIDs.includes(deviceId)
+			) {
 				this.currentKnownDeviceIDs.push(deviceId);
 				this.log.debug(`Found known device: ${deviceId}`);
 			}
@@ -172,15 +177,17 @@ class Melcloud extends utils.Adapter {
 	}
 
 	async deleteMelDevice(id) {
+		if (!Number.isSafeInteger(id) || id <= 0) {
+			throw new Error("Invalid device ID for removal.");
+		}
 		const prefix = `${this.namespace}.${commonDefines.AdapterDatapointIDs.Devices}.${id}`;
 		const objects = await this.getAdapterObjectsAsync();
-
-		for (const id of Object.keys(objects)) {
-			if (id.startsWith(prefix)) {
-				const objID = id.replace(`${this.namespace}.`, "");
-				this.log.debug(`Deleting state '${objID}'`);
-				await this.delObjectAsync(objID);
-			}
+		const matches = Object.keys(objects).filter(key => key === prefix || key.startsWith(`${prefix}.`));
+		// Remove children first so a failed deletion leaves the device discoverable.
+		for (const key of matches.sort((a, b) => b.length - a.length)) {
+			const objID = key.slice(this.namespace.length + 1);
+			this.log.debug(`Deleting object '${objID}'`);
+			await this.delObjectAsync(objID);
 		}
 	}
 

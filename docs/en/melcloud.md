@@ -31,6 +31,8 @@ As an advanced option, you can define whether SSL errors should be ignored when 
 
 After successful start of the adapter instance (X), your devices are queried by MELCloud. For each device (Y) there will be a separate node.
 
+The adapter removes a device and its children only after three consecutive successful refreshes return valid, non-empty lists without that device. If a device returns, its counter resets. Failed requests, incomplete or empty lists and adapter restarts reset all counters. With polling disabled, the single startup request is therefore insufficient for automatic removal. If MELCloud returns no devices at all, existing objects are preserved.
+
 ### melcoud.X.info
 
 | id         | read | write | comment                              |
