@@ -25,13 +25,10 @@ function setup(type = "Ata") {
 			return { status: 200, data: JSON.parse(body) };
 		},
 	};
-	const axios = { "@noCallThru": true, default: http };
-	const Base = proxyquire("./lib/melcloudBaseDevice", { axios });
-	const { MelCloudDevice } = proxyquire(`./lib/melcloud${type}Device`, {
-		"./melcloudBaseDevice": Base,
-		axios,
+	const { MelCloudDevice } = require(`./lib/melcloud${type}Device`);
+	const device = new MelCloudDevice(adapter, {
+		request: (url, body) => (body === undefined ? http.get() : http.post(url, body)),
 	});
-	const device = new MelCloudDevice(adapter, {});
 	device.id = 42;
 	device.power = false;
 	adapter.deviceObjects = [device];

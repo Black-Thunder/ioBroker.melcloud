@@ -22,9 +22,8 @@ describe("MELCloud log privacy", () => {
 			},
 			{ login: marker, password: marker },
 		);
-		await platform.GetContextKey();
-		// GetContextKey schedules its Axios callbacks without awaiting them.
-		await new Promise(resolve => setImmediate(resolve));
+		platform.nextPoll = Infinity;
+		await platform.runCycle();
 		for (const message of messages) {
 			assert.equal(typeof message, "string");
 			assert.doesNotMatch(message, /PRIVATE_TEST_VALUE/);
@@ -70,24 +69,30 @@ describe("MELCloud log privacy", () => {
 		const messages = [];
 		const record = msg => messages.push(msg);
 		const adapter = { log: { debug: record, error: record, silly: record }, setTimeout: () => 1 };
-		const platform = { contextKey: marker };
+
 		const data = { FromDate: "2026-01-01", ToDate: "2026-01-02", name: marker };
 		const request = async () => ({ status: 200, statusText: marker, data });
-		const axios = { "@noCallThru": true, default: { get: request, post: request } };
-		const Base = proxyquire("./lib/melcloudBaseDevice", { axios });
+		const platform = { contextKey: marker, request };
+		const Base = require("./lib/melcloudBaseDevice");
 		const device = new Base(adapter, platform, 0);
-		device.buildingId = marker;
+		device.buildingId = 987654321;
 		device.name = marker;
 		await device.getDeviceInfo();
 		assert.equal(device.airInfo, data);
 
-		const { MelCloudDevice } = proxyquire("./lib/melcloudAtaDevice", { axios });
+		const { MelCloudDevice } = require("./lib/melcloudAtaDevice");
 		const ata = new MelCloudDevice(adapter, platform);
 		ata.name = marker;
-		ata.buildPowerConsumptionReportRequestBody = async () => ({ privateField: marker });
+		ata.buildPowerConsumptionReportRequestBody = async () => ({
+			DeviceId: 1,
+			FromDate: data.FromDate,
+			ToDate: data.ToDate,
+			UseCurrency: false,
+			privateField: marker,
+		});
 		ata.UpdateReportData = async () => {};
 		await ata.getPowerConsumptionReport();
 		assert.equal(ata.rawPowerConsumptionReportData, data);
-		assert.doesNotMatch(messages.join("\n"), /PRIVATE_TEST_VALUE/);
+		assert.doesNotMatch(messages.join("\n"), /PRIVATE_TEST_VALUE|987654321/);
 	});
 });

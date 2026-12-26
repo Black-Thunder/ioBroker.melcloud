@@ -24,7 +24,9 @@ In order to use this adapter, there are a few things you have to prepare in adva
 Here you can configure your adapter instance. Mandatory for the adapter to work are your MELCloud credentials (email address and password).
 
 On the second tab you need to specify your account region. In addition, you can enable or disable periodic polling of data from MELCloud.
-If enabled, the time interval when your device data is polled and updated from MELCloud (minimum 5 minutes to avoid being throttled by MELCloud servers). If the connection to MELCloud should fail at any time (e.g. server problem, internet connection problems), the adapter will try to reconnect up to three times. If there is still no connection after these retries, the next retry will take place after one hour.
+The minimum polling interval is five minutes. Each refresh finishes before the adapter waits one interval plus up to five seconds of random delay. With polling disabled, the adapter retrieves devices at startup and then only renews the session every twelve hours.
+
+Cloud requests time out after 30 seconds. The adapter retries transient failures, including the initial login, first device retrieval and session renewal. It waits one, two and then four polling intervals, followed by hourly retries. Delays are capped at one hour unless the configured interval is longer or MELCloud requires a longer pause. HTTP 429 also enforces the `Retry-After` delay, or at least one hour if no valid delay is provided. Temporary account lockouts pause requests for at least one hour. If credentials are rejected, check the settings and update the credentials or restart the instance after correcting them. Expired sessions trigger a new login. Failed commands are never replayed automatically.
 As an advanced option, you can define whether SSL errors should be ignored when communicating with the cloud. Only activate this if you know what it means. This option is not normally required!
 
 ## Objects

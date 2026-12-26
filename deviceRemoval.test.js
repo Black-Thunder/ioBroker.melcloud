@@ -23,6 +23,7 @@ function setup() {
 	adapter.log = { debug() {}, error() {}, warn() {} };
 	adapter.setAdapterConnectionState = async () => {};
 	adapter.clearTimeout = () => {};
+	adapter.setTimeout = () => 1;
 	adapter.currentKnownDeviceIDs = [123];
 	adapter.deleteMelDevice = async id => {
 		await new Promise(resolve => setImmediate(resolve));
@@ -38,13 +39,18 @@ function setup() {
 			if (data instanceof Error) throw data;
 			return { status: 200, data };
 		};
-		return platform.GetDevices(async (devices, complete) => {
+		platform.CreateAndSaveDevices = async (devices, complete) => {
 			for (const item of devices) {
 				item.CreateAndSave = async () => {};
 				item.UpdateDeviceData = async () => {};
 			}
-			await platform.CreateAndSaveDevices(devices, complete);
-		});
+			await MelCloudPlatform.prototype.CreateAndSaveDevices.call(platform, devices, complete);
+		};
+		platform.contextKey = "test";
+		platform.renewAt = Infinity;
+		platform.nextPoll = 0;
+		platform.retryAt = 0;
+		return platform.runCycle();
 	};
 	return { adapter, platform, deleted, refresh };
 }

@@ -7,8 +7,6 @@ const utils = require("@iobroker/adapter-core");
 const cloudPlatform = require("./lib/melcloudPlatform");
 const commonDefines = require("./lib/commonDefines");
 
-let CloudPlatform = null;
-
 const { describeError } = require("./lib/safeLog");
 
 class ConfigurationError extends Error {}
@@ -26,6 +24,8 @@ class Melcloud extends utils.Adapter {
 		this.on("ready", this.onReady.bind(this));
 		this.on("stateChange", this.onStateChange.bind(this));
 		this.on("unload", this.onUnload.bind(this));
+		this.cloud = null;
+		this.unloading = false;
 		this.commandQueues = new Map();
 		this.confirmedValues = new Map();
 		this.deviceObjects = []; // array of all device objects
@@ -36,7 +36,7 @@ class Melcloud extends utils.Adapter {
 		this.log.debug("Checking adapter settings...");
 
 		// Minimum pollingInterval = 5 to prevent rate limiting
-		if (this.config.pollingInterval < 5) {
+		if (!Number.isFinite(this.config.pollingInterval) || this.config.pollingInterval < 5) {
 			this.config.pollingInterval = 5;
 			this.log.warn(
 				"Polling interval can't be set lower than 5 minutes to avoid being throttled by the MELCloud servers. Now set to 5 minutes.",
@@ -103,31 +103,23 @@ class Melcloud extends utils.Adapter {
 			this,
 			this.config.melCloudCredentialId,
 			async (_id, credential) => {
-				if (!credential) {
-					this.log.warn(`The selected credential was deleted. Connection to MELCloud will be stopped.`);
-
+				if (this.unloading) {
+					return;
+				}
+				if (
+					!credential ||
+					utils.Credentials.getCredentialForm(credential.values) !== "login" ||
+					!credential.values.login ||
+					!credential.values.password
+				) {
+					this.cloud?.stopPolling();
+					this.deviceObjects.length = 0;
+					this.confirmedValues.clear();
+					this.log.warn("The selected credential was removed or is incomplete. MELCloud connection stopped.");
 					await this.setAdapterConnectionState(false);
-
-					if (CloudPlatform != null) {
-						CloudPlatform.stopPolling();
-						CloudPlatform.stopContextKeyInvalidation();
-					}
-
 					return;
 				}
-
-				if (utils.Credentials.getCredentialForm(credential.values) !== "login") {
-					this.log.error(`The selected credential must contain login and password.`);
-					return;
-				}
-
-				this.log.info(`The selected credential changed. Reconnecting to MELCloud...`);
-
-				if (CloudPlatform) {
-					CloudPlatform.stopPolling();
-					CloudPlatform.stopContextKeyInvalidation();
-				}
-
+				this.log.info("The selected credential changed. Reconnecting to MELCloud...");
 				await this.connectToCloud({
 					login: credential.values.login.toString(),
 					password: credential.values.password.toString(),
@@ -228,7 +220,7 @@ class Melcloud extends utils.Adapter {
 				native: {},
 			},
 		);
-		this.setAdapterConnectionState(false);
+		await this.setAdapterConnectionState(false);
 		//#endregion
 
 		//#region REPORTS (cumulated for all supported devices)
@@ -432,6 +424,9 @@ class Melcloud extends utils.Adapter {
 			await this.saveKnownDeviceIDs();
 
 			await this.connectToCloud(credentials);
+			if (this.unloading) {
+				return;
+			}
 
 			this.subscribeStates("devices.*.control.*");
 			this.subscribeStates("devices.*.reports.getPowerConsumptionReport");
@@ -459,16 +454,16 @@ class Melcloud extends utils.Adapter {
 			}.`,
 		);
 
-		CloudPlatform = new cloudPlatform.MelCloudPlatform(this, credentials);
-
-		if (this.config.enablePolling) {
-			CloudPlatform.GetContextKey(
-				CloudPlatform.CreateAndSaveDevices.bind(CloudPlatform),
-				CloudPlatform.startPolling.bind(CloudPlatform),
-			);
-		} else {
-			CloudPlatform.GetContextKey(CloudPlatform.CreateAndSaveDevices.bind(CloudPlatform));
+		if (this.unloading) {
+			return;
 		}
+		this.cloud?.stopPolling();
+		this.deviceObjects.length = 0;
+		this.confirmedValues.clear();
+		const cloud = new cloudPlatform.MelCloudPlatform(this, credentials);
+		this.cloud = cloud;
+		await this.setAdapterConnectionState(false);
+		await cloud.runCycle();
 	}
 
 	/**
@@ -477,6 +472,8 @@ class Melcloud extends utils.Adapter {
 	 */
 	async onUnload(callback) {
 		try {
+			this.unloading = true;
+			this.cloud?.stopPolling();
 			await this.setAdapterConnectionState(false);
 
 			this.deviceObjects.length = 0;
@@ -484,11 +481,6 @@ class Melcloud extends utils.Adapter {
 			if (this.credentialUnsubscribe) {
 				await this.credentialUnsubscribe();
 				this.credentialUnsubscribe = null;
-			}
-
-			if (CloudPlatform != null) {
-				CloudPlatform.stopPolling();
-				CloudPlatform.stopContextKeyInvalidation();
 			}
 
 			this.log.debug("onUnload(): Cleaned everything up...");
@@ -505,6 +497,9 @@ class Melcloud extends utils.Adapter {
 	 * @param {ioBroker.State | null | undefined} state
 	 */
 	async onStateChange(id, state) {
+		if (this.unloading) {
+			return;
+		}
 		if (!state) {
 			this.confirmedValues.delete(id);
 			return;
@@ -520,8 +515,13 @@ class Melcloud extends utils.Adapter {
 		const [, deviceId] = relative.split(".");
 		const queue = this.commandQueues.get(deviceId) ?? Promise.resolve();
 		// A second command must see the result of the previous one, even after a failure.
+		const cloud = this.cloud;
 		const task = queue
-			.then(() => this.executeCommand(id, relative, state))
+			.then(() => {
+				if (!this.unloading && cloud === this.cloud) {
+					return this.executeCommand(id, relative, state);
+				}
+			})
 			.catch(error => {
 				this.log.error(`Failed to process command for ${relative} (${describeError(error)}).`);
 			});
@@ -571,6 +571,9 @@ class Melcloud extends utils.Adapter {
 			this.log.error(
 				`MELCloud command failed for ${relative} (${describeError(error)}). Check the device and connection.`,
 			);
+			if (this.unloading || device?.platform?.stopped) {
+				return;
+			}
 			const actual = timer ? (device?.confirmedTimer ?? known) : (device?.[property] ?? known);
 			if (typeof actual === "boolean" || Number.isFinite(actual)) {
 				await this.setState(relative, actual, true);
