@@ -109,6 +109,9 @@ TypeScript checks the JavaScript sources without emitting files. There is no bui
 
 Run commands from the repository root. In PowerShell, use `npm.cmd` if needed.
 Use `npm ci` for a clean dependency installation when required.
+After every change to `package-lock.json`, run `npm ci --dry-run` from the
+repository root before committing. If it fails, resolve the error and rerun
+the check successfully before committing.
 
 | Command | Purpose |
 | --- | --- |
