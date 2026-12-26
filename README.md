@@ -32,15 +32,15 @@ Discussion:
 On compatible Admin versions, **System health** requests `getHealth` from each running instance.
 The adapter answers from local information without contacting MELCloud. It returns an empty list when there are no findings.
 
-| Check | What to do |
-| --- | --- |
-| `credentialsUnavailable` | Select a valid credential or supply the missing email and password in the instance settings. |
-| `loginRejected` | MELCloud rejected the login. Correct the credentials and restart the instance. |
-| `accountLocked` | Check saved credentials and wait for the account lockout to end before trying again. |
-| `rateLimited` | MELCloud is limiting requests. Increase the polling interval and check scripts for frequent commands. |
-| `sessionFailed` | Session setup or renewal keeps failing. Check internet access and try signing in to the MELCloud app. |
-| `deviceRefreshFailed` | Device updates keep failing. Check your devices in the MELCloud app and inspect the adapter log. |
-| `tlsVerificationDisabled` | Disable “Ignore SSL errors”. Check the system clock and trusted certificates if needed. |
+| Check                     | What to do                                                                                            |
+| ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `credentialsUnavailable`  | Select a valid credential or supply the missing email and password in the instance settings.          |
+| `loginRejected`           | MELCloud rejected the login. Correct the credentials and restart the instance.                        |
+| `accountLocked`           | Check saved credentials and wait for the account lockout to end before trying again.                  |
+| `rateLimited`             | MELCloud is limiting requests. Increase the polling interval and check scripts for frequent commands. |
+| `sessionFailed`           | Session setup or renewal keeps failing. Check internet access and try signing in to the MELCloud app. |
+| `deviceRefreshFailed`     | Device updates keep failing. Check your devices in the MELCloud app and inspect the adapter log.      |
+| `tlsVerificationDisabled` | Disable “Ignore SSL errors”. Check the system clock and trusted certificates if needed.               |
 
 Session and device refresh warnings appear after three consecutive failures. Admin already monitors connection and device availability.
 
@@ -50,18 +50,19 @@ Session and device refresh warnings appear after three consecutive failures. Adm
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
 
-- Added `getHealth` for MELCloud account, polling and TLS issues in Admin's system health check.
-- Isolate commands and credential subscriptions when MELCloud instances share a compact-mode process.
-- Retry transient login and polling failures with increasing delays, honor MELCloud rate limits and cancel pending requests on shutdown.
-- Acknowledge repeated controls, restore the last known device value on command failure and reset report buttons after each request.
-- Removed session keys, request and response bodies, personal names and raw errors from adapter logs.
-- Keep device objects until a device is missing from three consecutive valid, non-empty MELCloud inventories. Only remove the exact device and its children.
+### **WORK IN PROGRESS**
+
+- (Black-Thunder) Added `getHealth` for MELCloud account, polling and TLS issues in Admin's system health check.
+- (Black-Thunder) Isolate commands and credential subscriptions when MELCloud instances share a compact-mode process.
+- (Black-Thunder) Retry transient login and polling failures with increasing delays, honor MELCloud rate limits and cancel pending requests on shutdown.
+- (Black-Thunder) Acknowledge repeated controls, restore the last known device value on command failure and reset report buttons after each request.
+- (Black-Thunder) Removed session keys, request and response bodies, personal names and raw errors from adapter logs.
+- (Black-Thunder) Keep device objects until a device is missing from three consecutive valid, non-empty MELCloud inventories. Only remove the exact device and its children.
 
 ### 4.0.1 (2026-12-10)
 
-- Added a deviceUnreachable state for ioBroker device detection while retaining deviceOnline for existing scripts and visualizations.
+- (Black-Thunder) Added a deviceUnreachable state for ioBroker device detection while retaining deviceOnline for existing scripts and visualizations.
 
 ### 4.0.0 (2026-08-26)
 
