@@ -83,8 +83,9 @@ TypeScript checks the JavaScript sources without emitting files. There is no bui
 - Process only unacknowledged commands (`ack: false`). Publish confirmed values
   with `ack: true`. On rejection, restore the actual device value when known
   or refresh it. Never acknowledge an unverified requested value as successful.
-- Avoid redundant writes. Check the interaction with `stateValueCache` in
-  `main.js` so equal values do not suppress required acknowledgements or retries.
+- Avoid redundant writes. Keep commands ordered per device in `main.js`.
+  Only cache confirmed values. Equal values still need acknowledgements and
+  failed commands must remain retryable.
 
 ## Configuration and documentation
 

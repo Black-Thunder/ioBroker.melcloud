@@ -29,6 +29,8 @@ Als erweiterte Option kann definiert werden, ob SSL-Fehler bei der Kommunikation
 
 ## Objekte
 
+Steuerbefehle werden pro Gerät nacheinander verarbeitet. Entspricht der gewünschte Wert bereits dem bekannten Gerätezustand, bestätigt der Adapter ihn mit `ack: true`. Bei einem Fehler schreibt er den letzten bekannten Wert zurück. Ist kein bestätigter Wert verfügbar, bleibt der Befehl bis zur nächsten Gerätemeldung unbestätigt. Berichtstasten werden auch bei einem Fehler auf `false` zurückgesetzt.
+
 Nachdem die Adapter-Instanz (X) erfolgreich (=grün) gestartet wurde, werden die Geräte inklusive Daten aus der MELCloud abgerufen. Für jedes Gerät (Y) wird ein separater Objekt-Knoten angelegt.
 
 Der Adapter löscht ein Gerät und seine untergeordneten Objekte erst, wenn es bei drei aufeinanderfolgenden erfolgreichen Abrufen in einer gültigen, nicht leeren Geräteliste fehlt. Erscheint das Gerät wieder, beginnt die Zählung für dieses Gerät von vorn. Fehlerhafte, unvollständige oder leere Listen und ein Neustart setzen die Zählung zurück. Ohne regelmäßigen Abruf reicht der einmalige Abruf beim Start daher nicht für eine automatische Löschung. Meldet MELCloud gar keine Geräte mehr, bleiben die vorhandenen Objekte erhalten.

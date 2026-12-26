@@ -35,6 +35,7 @@ Discussion:
 -->
 ### __WORK IN PROGRESS__
 
+- Acknowledge repeated controls, restore the last known device value on command failure and reset report buttons after each request.
 - Removed session keys, request and response bodies, personal names and raw errors from adapter logs.
 - Keep device objects until a device is missing from three consecutive valid, non-empty MELCloud inventories. Only remove the exact device and its children.
 

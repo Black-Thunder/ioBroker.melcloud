@@ -78,7 +78,7 @@ describe("MELCloud log privacy", () => {
 		const device = new Base(adapter, platform, 0);
 		device.buildingId = marker;
 		device.name = marker;
-		await new Promise(resolve => device.getDeviceInfo(resolve));
+		await device.getDeviceInfo();
 		assert.equal(device.airInfo, data);
 
 		const { MelCloudDevice } = proxyquire("./lib/melcloudAtaDevice", { axios });

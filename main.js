@@ -8,7 +8,6 @@ const cloudPlatform = require("./lib/melcloudPlatform");
 const commonDefines = require("./lib/commonDefines");
 
 let CloudPlatform = null;
-const stateValueCache = {}; // used to store all adapter state values to check for unchanged values
 
 const { describeError } = require("./lib/safeLog");
 
@@ -27,6 +26,8 @@ class Melcloud extends utils.Adapter {
 		this.on("ready", this.onReady.bind(this));
 		this.on("stateChange", this.onStateChange.bind(this));
 		this.on("unload", this.onUnload.bind(this));
+		this.commandQueues = new Map();
+		this.confirmedValues = new Map();
 		this.deviceObjects = []; // array of all device objects
 		this.currentKnownDeviceIDs = []; // array of all current known device IDs
 	}
@@ -503,99 +504,88 @@ class Melcloud extends utils.Adapter {
 	 * @param {string} id
 	 * @param {ioBroker.State | null | undefined} state
 	 */
-	onStateChange(id, state) {
-		if (state) {
-			// The state was changed
-			// always trigger on "getPowerConsumptionReport" and "getCumulatedPowerConsumptionReport" ignoring if the value has changed or not
-			if (
-				!id.includes(commonDefines.CommonDeviceStateIDs.GetPowerConsumptionReport) &&
-				!id.includes(commonDefines.CommonDeviceStateIDs.GetCumulatedPowerConsumptionReport) &&
-				stateValueCache[id] != undefined &&
-				stateValueCache[id] != null &&
-				stateValueCache[id] == state.val
-			) {
-				this.log.silly(`state ${id} unchanged (ack = ${state.ack})`);
-				return;
-			}
+	async onStateChange(id, state) {
+		if (!state) {
+			this.confirmedValues.delete(id);
+			return;
+		}
+		if (state.ack) {
+			this.confirmedValues.set(id, state.val);
+			return;
+		}
+		if (state.ack !== false) {
+			return;
+		}
+		const relative = id.slice(this.namespace.length + 1);
+		const [, deviceId] = relative.split(".");
+		const queue = this.commandQueues.get(deviceId) ?? Promise.resolve();
+		// A second command must see the result of the previous one, even after a failure.
+		const task = queue
+			.then(() => this.executeCommand(id, relative, state))
+			.catch(error => {
+				this.log.error(`Failed to process command for ${relative} (${describeError(error)}).`);
+			});
+		this.commandQueues.set(deviceId, task);
+		await task;
+		if (this.commandQueues.get(deviceId) === task) {
+			this.commandQueues.delete(deviceId);
+		}
+	}
 
-			stateValueCache[id] = state.val;
-
-			this.log.silly(`state ${id} changed (ack = ${state.ack})`);
-
-			// ack is true when state was updated by MELCloud --> in this case, we don't need to send it again
-			if (state.ack) {
-				this.log.silly("Updated data was retrieved from MELCloud. No need to process changed data.");
-				return;
-			}
-
-			if (this.deviceObjects.length == 0) {
-				this.log.error("No objects for MELCloud devices constructed yet. Try again in a few seconds...");
-				return;
-			}
-
-			if (id.includes(commonDefines.CommonDeviceStateIDs.GetCumulatedPowerConsumptionReport)) {
-				// "reports.getCumulatedPowerConsumptionReport"
-				this.log.debug(
-					`Processing command '${commonDefines.CommonDeviceStateIDs.GetCumulatedPowerConsumptionReport}' for all devices...`,
-				);
-				this.GetCumulatedReport();
-			} else {
-				// "devices.XXX.control.*" and "devices.XXX.reports.getPowerConsumptionReport"
-				let deviceId = id.replace(`${this.namespace}.${commonDefines.AdapterDatapointIDs.Devices}.`, "");
-				deviceId = deviceId.substring(0, deviceId.indexOf("."));
-
-				// Get the device object that should be changed
-				this.log.debug(`Trying to get device object with id ${deviceId}...`);
-				const device = this.deviceObjects.find(obj => {
-					return obj.id === parseInt(deviceId);
-				});
-
-				if (device == null) {
-					let knownIds = "";
-					this.deviceObjects.forEach(obj => (knownIds += `${obj.id}, `));
-					this.log.error(`Failed to get device object. Known object IDs: ${knownIds}`);
-					this.log.error("This should not happen - report this to the developer!");
-					return;
-				}
-
-				const controlOption = id.substring(id.lastIndexOf(".") + 1, id.length);
-				this.log.debug(`Processing command '${controlOption}' for device object with id ${device.id}...`);
-
-				const type = device.deviceType;
-				const handlers = {
-					[commonDefines.DeviceTypes.AirToAir]: this.processAtaDeviceCommand,
-					[commonDefines.DeviceTypes.AirToWater]: this.processAtwDeviceCommand,
-					[commonDefines.DeviceTypes.EnergyRecoveryVentilation]: this.processErvDeviceCommand,
-				};
-
-				const handler = handlers[type];
-
-				if (handler) {
-					handler.call(this, controlOption, state, device);
+	async executeCommand(id, relative, state) {
+		const [, deviceId, , option] = relative.split(".");
+		const device = this.deviceObjects.find(obj => String(obj.id) === deviceId);
+		const aggregate = relative === "reports.getCumulatedPowerConsumptionReport";
+		if (aggregate || option === commonDefines.CommonDeviceStateIDs.GetPowerConsumptionReport) {
+			try {
+				if (aggregate) {
+					await this.GetCumulatedReport();
 				} else {
-					this.log.error(`Unsupported device type: '${type}' - Please report this to the developer!`);
+					await device.getPowerConsumptionReport();
 				}
+			} finally {
+				await this.setState(relative, false, true);
 			}
-		} else {
-			// The state was deleted
-			this.log.silly(`state ${id} deleted`);
+			return;
+		}
 
-			if (stateValueCache[id]) {
-				delete stateValueCache[id];
+		const timer = option === commonDefines.CommonDeviceStateIDs.TimerToogle;
+		const property = option === "mode" ? "operationMode" : option;
+		const known = timer ? this.confirmedValues.get(id) : (device?.[property] ?? this.confirmedValues.get(id));
+		const handlers = {
+			[commonDefines.DeviceTypes.AirToAir]: this.processAtaDeviceCommand,
+			[commonDefines.DeviceTypes.AirToWater]: this.processAtwDeviceCommand,
+			[commonDefines.DeviceTypes.EnergyRecoveryVentilation]: this.processErvDeviceCommand,
+		};
+		const handler = device && handlers[device.deviceType];
+		try {
+			if (!handler) {
+				throw new Error("Device unavailable");
+			}
+			if (!timer && known != null && known === state.val) {
+				await this.setState(relative, known, true);
+				return;
+			}
+			await handler.call(this, option, state, device);
+		} catch (error) {
+			this.log.error(
+				`MELCloud command failed for ${relative} (${describeError(error)}). Check the device and connection.`,
+			);
+			const actual = timer ? (device?.confirmedTimer ?? known) : (device?.[property] ?? known);
+			if (typeof actual === "boolean" || Number.isFinite(actual)) {
+				await this.setState(relative, actual, true);
 			}
 		}
 	}
 
 	async GetCumulatedReport() {
-		const promises = [];
-
-		for (const obj of this.deviceObjects) {
-			promises.push(obj.getPowerConsumptionReport(true));
+		const devices = this.deviceObjects.filter(device => typeof device.getPowerConsumptionReport === "function");
+		if (!devices.length) {
+			this.log.warn("No devices available for the power consumption report.");
+			return;
 		}
-
-		Promise.all(promises).then(() => {
-			this.UpdateCumulatedReportData(this.deviceObjects);
-		});
+		await Promise.all(devices.map(device => device.getPowerConsumptionReport(true)));
+		await this.UpdateCumulatedReportData(devices);
 	}
 
 	async UpdateCumulatedReportData(deviceObjs) {
@@ -763,62 +753,35 @@ class Melcloud extends utils.Adapter {
 			case commonDefines.AtaDeviceStateIDs.Power:
 				if (state.val) {
 					// switch on using current operation mode
-					device.getDeviceInfo(
-						device.setDevice.bind(device),
+					return device.setDevice(
 						commonDefines.AtaDeviceOptions.PowerState,
 						commonDefines.DevicePowerStates.ON,
 					);
-				} else {
-					// switch off
-					device.getDeviceInfo(
-						device.setDevice.bind(device),
-						commonDefines.AtaDeviceOptions.PowerState,
-						commonDefines.DevicePowerStates.OFF,
-					);
 				}
-				break;
+				// switch off
+				return device.setDevice(commonDefines.AtaDeviceOptions.PowerState, commonDefines.DevicePowerStates.OFF);
+
 			case commonDefines.AtaDeviceStateIDs.Mode:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
+				return device.setDevice(
 					commonDefines.AtaDeviceOptions.TargetHeatingCoolingState,
 					this.mapAtaDeviceOperationMode(state.val),
 				);
-				break;
 			case commonDefines.AtaDeviceStateIDs.TargetTemp:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtaDeviceOptions.TargetTemperature,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtaDeviceOptions.TargetTemperature, state.val);
 			case commonDefines.AtaDeviceStateIDs.FanSpeedManual:
-				device.getDeviceInfo(device.setDevice.bind(device), commonDefines.AtaDeviceOptions.FanSpeed, state.val);
-				break;
+				return device.setDevice(commonDefines.AtaDeviceOptions.FanSpeed, state.val);
 			case commonDefines.AtaDeviceStateIDs.VaneVerticalDirection:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtaDeviceOptions.VaneVerticalDirection,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtaDeviceOptions.VaneVerticalDirection, state.val);
 			case commonDefines.AtaDeviceStateIDs.VaneHorizontalDirection:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtaDeviceOptions.VaneHorizontalDirection,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtaDeviceOptions.VaneHorizontalDirection, state.val);
 			case commonDefines.CommonDeviceStateIDs.TimerToogle:
-				device.toggleTimerState(state.val);
-				break;
-			case commonDefines.CommonDeviceStateIDs.GetPowerConsumptionReport:
-				device.getPowerConsumptionReport();
-				break;
+				return device.toggleTimerState(state.val);
+
 			default:
 				this.log.error(
 					`Unsupported ATA control option: ${controlOption} - Please report this to the developer!`,
 				);
-				break;
+				throw new Error("Unsupported control option");
 		}
 	}
 
@@ -827,101 +790,48 @@ class Melcloud extends utils.Adapter {
 			case commonDefines.AtwDeviceStateIDs.Power:
 				if (state.val) {
 					// switch on using current operation mode
-					device.getDeviceInfo(
-						device.setDevice.bind(device),
+					return device.setDevice(
 						commonDefines.AtwDeviceOptions.PowerState,
 						commonDefines.DevicePowerStates.ON,
 					);
-				} else {
-					// switch off
-					device.getDeviceInfo(
-						device.setDevice.bind(device),
-						commonDefines.AtwDeviceOptions.PowerState,
-						commonDefines.DevicePowerStates.OFF,
-					);
 				}
-				break;
+				// switch off
+				return device.setDevice(commonDefines.AtwDeviceOptions.PowerState, commonDefines.DevicePowerStates.OFF);
+
 			case commonDefines.AtwDeviceStateIDs.ForcedHotWaterMode:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtwDeviceOptions.ForcedHotWaterMode,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtwDeviceOptions.ForcedHotWaterMode, state.val);
 			case commonDefines.AtwDeviceStateIDs.OperationModeZone1:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
+				return device.setDevice(
 					commonDefines.AtwDeviceOptions.OperationModeZone1,
 					this.mapAtwDeviceZoneOperationMode(state.val),
 				);
-				break;
 			case commonDefines.AtwDeviceStateIDs.OperationModeZone2:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
+				return device.setDevice(
 					commonDefines.AtwDeviceOptions.OperationModeZone2,
 					this.mapAtwDeviceZoneOperationMode(state.val),
 				);
-				break;
 			case commonDefines.AtwDeviceStateIDs.SetTankWaterTemperature:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtwDeviceOptions.SetTankWaterTemperature,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtwDeviceOptions.SetTankWaterTemperature, state.val);
 			case commonDefines.AtwDeviceStateIDs.SetTemperatureZone1:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtwDeviceOptions.SetTemperatureZone1,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtwDeviceOptions.SetTemperatureZone1, state.val);
 			case commonDefines.AtwDeviceStateIDs.SetTemperatureZone2:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtwDeviceOptions.SetTemperatureZone2,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtwDeviceOptions.SetTemperatureZone2, state.val);
 			case commonDefines.AtwDeviceStateIDs.SetHeatFlowTemperatureZone1:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtwDeviceOptions.SetHeatFlowTemperatureZone1,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtwDeviceOptions.SetHeatFlowTemperatureZone1, state.val);
 			case commonDefines.AtwDeviceStateIDs.SetHeatFlowTemperatureZone2:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtwDeviceOptions.SetHeatFlowTemperatureZone2,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtwDeviceOptions.SetHeatFlowTemperatureZone2, state.val);
 			case commonDefines.AtwDeviceStateIDs.SetCoolFlowTemperatureZone1:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtwDeviceOptions.SetCoolFlowTemperatureZone1,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtwDeviceOptions.SetCoolFlowTemperatureZone1, state.val);
 			case commonDefines.AtwDeviceStateIDs.SetCoolFlowTemperatureZone2:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
-					commonDefines.AtwDeviceOptions.SetCoolFlowTemperatureZone2,
-					state.val,
-				);
-				break;
+				return device.setDevice(commonDefines.AtwDeviceOptions.SetCoolFlowTemperatureZone2, state.val);
 			case commonDefines.CommonDeviceStateIDs.TimerToogle:
-				device.toggleTimerState(state.val);
-				break;
-			case commonDefines.CommonDeviceStateIDs.GetPowerConsumptionReport:
-				device.getPowerConsumptionReport();
-				break;
+				return device.toggleTimerState(state.val);
+
 			default:
 				this.log.error(
 					`Unsupported ATW control option: ${controlOption} - Please report this to the developer!`,
 				);
-				break;
+				throw new Error("Unsupported control option");
 		}
 	}
 
@@ -930,35 +840,26 @@ class Melcloud extends utils.Adapter {
 			case commonDefines.ErvDeviceStateIDs.Power:
 				if (state.val) {
 					// switch on using current operation mode
-					device.getDeviceInfo(
-						device.setDevice.bind(device),
+					return device.setDevice(
 						commonDefines.ErvDeviceOptions.PowerState,
 						commonDefines.DevicePowerStates.ON,
 					);
-				} else {
-					// switch off
-					device.getDeviceInfo(
-						device.setDevice.bind(device),
-						commonDefines.ErvDeviceOptions.PowerState,
-						commonDefines.DevicePowerStates.OFF,
-					);
 				}
-				break;
+				// switch off
+				return device.setDevice(commonDefines.ErvDeviceOptions.PowerState, commonDefines.DevicePowerStates.OFF);
+
 			case commonDefines.ErvDeviceStateIDs.Mode:
-				device.getDeviceInfo(
-					device.setDevice.bind(device),
+				return device.setDevice(
 					commonDefines.ErvDeviceOptions.OperationMode,
 					this.mapERVDeviceOperationMode(state.val),
 				);
-				break;
 			case commonDefines.ErvDeviceStateIDs.FanSpeed:
-				device.getDeviceInfo(device.setDevice.bind(device), commonDefines.ErvDeviceOptions.FanSpeed, state.val);
-				break;
+				return device.setDevice(commonDefines.ErvDeviceOptions.FanSpeed, state.val);
 			default:
 				this.log.error(
 					`Unsupported ERV control option: ${controlOption} - Please report this to the developer!`,
 				);
-				break;
+				throw new Error("Unsupported control option");
 		}
 	}
 }
