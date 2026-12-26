@@ -10,6 +10,10 @@ const commonDefines = require("./lib/commonDefines");
 let CloudPlatform = null;
 const stateValueCache = {}; // used to store all adapter state values to check for unchanged values
 
+const { describeError } = require("./lib/safeLog");
+
+class ConfigurationError extends Error {}
+
 class Melcloud extends utils.Adapter {
 	/**
 	 * @param {Partial<ioBroker.AdapterOptions>} [options]
@@ -54,7 +58,7 @@ class Melcloud extends utils.Adapter {
 	async resolveCredentials() {
 		if (this.config.melCloudCredentialId) {
 			if (!utils.Credentials?.getCredentials) {
-				throw new Error(
+				throw new ConfigurationError(
 					"The credentials manager is not available. Please update js-controller to 7.2.2 or higher.",
 				);
 			}
@@ -62,11 +66,11 @@ class Melcloud extends utils.Adapter {
 			const credential = await utils.Credentials.getCredentials(this, this.config.melCloudCredentialId);
 
 			if (utils.Credentials.getCredentialForm(credential.values) !== "login") {
-				throw new Error(`Credential "${this.config.melCloudCredentialId}" must contain login and password.`);
+				throw new ConfigurationError(`The selected credential must contain login and password.`);
 			}
 
 			if (!credential.values.login || !credential.values.password) {
-				throw new Error(`Credential "${this.config.melCloudCredentialId}" is incomplete.`);
+				throw new ConfigurationError(`The selected credential is incomplete.`);
 			}
 
 			return {
@@ -77,11 +81,11 @@ class Melcloud extends utils.Adapter {
 		}
 
 		if (!this.config.melCloudEmail) {
-			throw new Error("MELCloud username empty! Check settings.");
+			throw new ConfigurationError("MELCloud username empty! Check settings.");
 		}
 
 		if (!this.config.melCloudPassword) {
-			throw new Error("MELCloud password empty! Check settings.");
+			throw new ConfigurationError("MELCloud password empty! Check settings.");
 		}
 
 		return {
@@ -92,14 +96,14 @@ class Melcloud extends utils.Adapter {
 	}
 
 	async subscribeToCredentialChanges() {
-		this.log.debug(`Subscribing to credential changes: ${this.config.melCloudCredentialId}`);
+		this.log.debug(`Subscribing to credential changes.`);
 
 		this.credentialUnsubscribe = await utils.Credentials.subscribeCredentials(
 			this,
 			this.config.melCloudCredentialId,
-			async (id, credential) => {
+			async (_id, credential) => {
 				if (!credential) {
-					this.log.warn(`Credential "${id}" was deleted. Connection to MELCloud will be stopped.`);
+					this.log.warn(`The selected credential was deleted. Connection to MELCloud will be stopped.`);
 
 					await this.setAdapterConnectionState(false);
 
@@ -112,11 +116,11 @@ class Melcloud extends utils.Adapter {
 				}
 
 				if (utils.Credentials.getCredentialForm(credential.values) !== "login") {
-					this.log.error(`Credential "${id}" must contain login and password.`);
+					this.log.error(`The selected credential must contain login and password.`);
 					return;
 				}
 
-				this.log.info(`Credential "${id}" changed. Reconnecting to MELCloud...`);
+				this.log.info(`The selected credential changed. Reconnecting to MELCloud...`);
 
 				if (CloudPlatform) {
 					CloudPlatform.stopPolling();
@@ -130,7 +134,7 @@ class Melcloud extends utils.Adapter {
 			},
 		);
 
-		this.log.debug(`Subscribed to credential changes: ${this.config.melCloudCredentialId}`);
+		this.log.debug(`Subscribed to credential changes.`);
 	}
 
 	async setAdapterConnectionState(isConnected) {
@@ -429,7 +433,11 @@ class Melcloud extends utils.Adapter {
 				await this.subscribeToCredentialChanges();
 			}
 		} catch (error) {
-			this.log.error(error instanceof Error ? error.message : String(error));
+			this.log.error(
+				error instanceof ConfigurationError
+					? error.message
+					: `Adapter initialization failed. Check the configured credentials and connection (${describeError(error)}).`,
+			);
 		}
 	}
 
@@ -477,7 +485,7 @@ class Melcloud extends utils.Adapter {
 
 			this.log.debug("onUnload(): Cleaned everything up...");
 		} catch (error) {
-			this.log.error(`Error during cleanup: ${error instanceof Error ? error.message : String(error)}`);
+			this.log.error(`Error during cleanup: ${describeError(error)}`);
 		} finally {
 			callback();
 		}
@@ -499,13 +507,13 @@ class Melcloud extends utils.Adapter {
 				stateValueCache[id] != null &&
 				stateValueCache[id] == state.val
 			) {
-				this.log.silly(`state ${id} unchanged: ${state.val} (ack = ${state.ack})`);
+				this.log.silly(`state ${id} unchanged (ack = ${state.ack})`);
 				return;
 			}
 
 			stateValueCache[id] = state.val;
 
-			this.log.silly(`state ${id} changed: ${state.val} (ack = ${state.ack})`);
+			this.log.silly(`state ${id} changed (ack = ${state.ack})`);
 
 			// ack is true when state was updated by MELCloud --> in this case, we don't need to send it again
 			if (state.ack) {
@@ -521,7 +529,7 @@ class Melcloud extends utils.Adapter {
 			if (id.includes(commonDefines.CommonDeviceStateIDs.GetCumulatedPowerConsumptionReport)) {
 				// "reports.getCumulatedPowerConsumptionReport"
 				this.log.debug(
-					`Processing command '${commonDefines.CommonDeviceStateIDs.GetCumulatedPowerConsumptionReport}' with value '${state.val}' for all devices...`,
+					`Processing command '${commonDefines.CommonDeviceStateIDs.GetCumulatedPowerConsumptionReport}' for all devices...`,
 				);
 				this.GetCumulatedReport();
 			} else {
@@ -544,9 +552,7 @@ class Melcloud extends utils.Adapter {
 				}
 
 				const controlOption = id.substring(id.lastIndexOf(".") + 1, id.length);
-				this.log.debug(
-					`Processing command '${controlOption}' with value '${state.val}' for device object with id ${device.id} (${device.name})...`,
-				);
+				this.log.debug(`Processing command '${controlOption}' for device object with id ${device.id}...`);
 
 				const type = device.deviceType;
 				const handlers = {
@@ -616,7 +622,7 @@ class Melcloud extends utils.Adapter {
 
 					if (aggregatedGroup.groupName.includes(obj.name) && !aggregatedGroup.alreadyProcessed) {
 						this.log.debug(
-							`Device '${obj.name}' is part of the aggregated group '${aggregatedGroup.groupName}'. Excluding the other devices from this group for cumulated reports.`,
+							`Device ${obj.id} is part of an aggregated group. Excluding the other devices from this group for cumulated reports.`,
 						);
 						totalConsumptionCool += obj.totalPowerConsumptionCooling;
 						totalConsumptionHeat += obj.totalPowerConsumptionHeating;
@@ -731,14 +737,14 @@ class Melcloud extends utils.Adapter {
 		const numValue = Number(value);
 
 		if (isNaN(numValue)) {
-			this.log.error(`Invalid ${deviceName} operation mode type: '${value}' (not a number)`);
+			this.log.error(`Invalid ${deviceName} operation mode type (not a number)`);
 			return enumObject.UNDEF;
 		}
 
 		const foundMode = Object.values(enumObject).find(mode => mode.value === numValue);
 
 		if (!foundMode) {
-			this.log.error(`Unsupported ${deviceName} operation mode: '${value}'`);
+			this.log.error(`Unsupported ${deviceName} operation mode`);
 			return enumObject.UNDEF;
 		}
 

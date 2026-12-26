@@ -33,6 +33,10 @@ Discussion:
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+
+- Removed session keys, request and response bodies, personal names and raw errors from adapter logs.
+
 ### 4.0.1 (2026-12-10)
 
 - Added a deviceUnreachable state for ioBroker device detection while retaining deviceOnline for existing scripts and visualizations.
