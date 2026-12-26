@@ -29,6 +29,10 @@ The minimum polling interval is five minutes. Each refresh finishes before the a
 Cloud requests time out after 30 seconds. The adapter retries transient failures, including the initial login, first device retrieval and session renewal. It waits one, two and then four polling intervals, followed by hourly retries. Delays are capped at one hour unless the configured interval is longer or MELCloud requires a longer pause. HTTP 429 also enforces the `Retry-After` delay, or at least one hour if no valid delay is provided. Temporary account lockouts pause requests for at least one hour. If credentials are rejected, check the settings and update the credentials or restart the instance after correcting them. Expired sessions trigger a new login. Failed commands are never replayed automatically.
 As an advanced option, you can define whether SSL errors should be ignored when communicating with the cloud. Only activate this if you know what it means. This option is not normally required!
 
+## System health
+
+Choose **Check again** on the **System health** page of compatible Admin versions. The adapter answers `getHealth` without an additional MELCloud request. The [list of findings and remedies](../../README.md#system-health) covers credentials, account lockouts, request limits, repeated session or device update failures and disabled TLS verification.
+
 ## Objects
 
 The adapter processes commands in order for each device. If a requested value already matches the known device state, the adapter acknowledges it with `ack: true`. On failure it restores the last known value. If no confirmed value is available, the command remains unconfirmed until the device reports its state. Report buttons reset to `false` even if a request fails.

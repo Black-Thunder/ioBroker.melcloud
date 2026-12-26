@@ -8,6 +8,7 @@ const cloudPlatform = require("./lib/melcloudPlatform");
 const commonDefines = require("./lib/commonDefines");
 
 const { describeError } = require("./lib/safeLog");
+const { getHealth } = require("./lib/health");
 
 class ConfigurationError extends Error {}
 
@@ -23,13 +24,22 @@ class Melcloud extends utils.Adapter {
 		});
 		this.on("ready", this.onReady.bind(this));
 		this.on("stateChange", this.onStateChange.bind(this));
+		this.on("message", this.onMessage.bind(this));
 		this.on("unload", this.onUnload.bind(this));
+		this.credentialsUnavailable = false;
 		this.cloud = null;
 		this.unloading = false;
 		this.commandQueues = new Map();
 		this.confirmedValues = new Map();
 		this.deviceObjects = []; // array of all device objects
 		this.currentKnownDeviceIDs = []; // array of all current known device IDs
+	}
+
+	/** @param {ioBroker.Message} obj */
+	onMessage(obj) {
+		if (obj?.command === "getHealth" && obj.callback) {
+			this.sendTo(obj.from, obj.command, getHealth(this), obj.callback);
+		}
 	}
 
 	async checkSettings() {
@@ -123,6 +133,7 @@ class Melcloud extends utils.Adapter {
 			return;
 		}
 		if (!values || utils.Credentials.getCredentialForm(values) !== "login" || !values.login || !values.password) {
+			this.credentialsUnavailable = true;
 			this.disconnectCloud();
 			this.log.warn("The selected credential was removed or is incomplete. MELCloud connection stopped.");
 			await this.setAdapterConnectionState(false);
@@ -429,7 +440,10 @@ class Melcloud extends utils.Adapter {
 			await this.initObjects();
 			await this.checkSettings();
 
-			const credentials = await this.resolveCredentials();
+			const credentials = await this.resolveCredentials().catch(error => {
+				this.credentialsUnavailable = true;
+				throw error;
+			});
 
 			await this.saveKnownDeviceIDs();
 
@@ -468,6 +482,7 @@ class Melcloud extends utils.Adapter {
 			return;
 		}
 		this.disconnectCloud();
+		this.credentialsUnavailable = false;
 		const cloud = new cloudPlatform.MelCloudPlatform(this, credentials);
 		this.cloud = cloud;
 		await this.setAdapterConnectionState(false);

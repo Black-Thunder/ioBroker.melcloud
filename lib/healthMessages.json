@@ -1,0 +1,212 @@
+{
+	"credentialsUnavailable": {
+		"severity": "error",
+		"lens": "config",
+		"title": {
+			"en": "MELCloud credentials unavailable",
+			"de": "MELCloud-Zugangsdaten fehlen",
+			"ru": "Недоступны учётные данные MELCloud",
+			"pt": "Credenciais MELCloud indisponíveis",
+			"nl": "MELCloud-inloggegevens ontbreken",
+			"fr": "Identifiants MELCloud indisponibles",
+			"it": "Credenziali MELCloud non disponibili",
+			"es": "Credenciales de MELCloud no disponibles",
+			"pl": "Brak danych logowania do MELCloud",
+			"uk": "Облікові дані MELCloud недоступні",
+			"zh-cn": "MELCloud 凭据不可用"
+		},
+		"message": {
+			"en": "Select valid credentials or enter your email and password in the instance settings.",
+			"de": "Wähle in den Instanzeinstellungen gültige Zugangsdaten aus oder gib E-Mail-Adresse und Passwort ein.",
+			"ru": "Выберите действующие учётные данные или введите адрес электронной почты и пароль в настройках экземпляра.",
+			"pt": "Selecione credenciais válidas ou introduza o e-mail e a senha nas configurações da instância.",
+			"nl": "Kies geldige inloggegevens of vul je e-mailadres en wachtwoord in bij de instantie-instellingen.",
+			"fr": "Sélectionnez des identifiants valides ou saisissez votre adresse e-mail et votre mot de passe dans les paramètres de l’instance.",
+			"it": "Seleziona credenziali valide o inserisci e-mail e password nelle impostazioni dell’istanza.",
+			"es": "Selecciona credenciales válidas o introduce tu correo y contraseña en los ajustes de la instancia.",
+			"pl": "W ustawieniach instancji wybierz prawidłowe dane logowania lub wpisz adres e-mail i hasło.",
+			"uk": "У налаштуваннях екземпляра виберіть дійсні облікові дані або введіть електронну адресу та пароль.",
+			"zh-cn": "请在实例设置中选择有效凭据，或输入电子邮箱和密码。"
+		}
+	},
+	"loginRejected": {
+		"severity": "error",
+		"lens": "running",
+		"title": {
+			"en": "MELCloud login rejected",
+			"de": "MELCloud-Anmeldung abgelehnt",
+			"ru": "MELCloud отклонил вход",
+			"pt": "Acesso ao MELCloud recusado",
+			"nl": "Aanmelding bij MELCloud geweigerd",
+			"fr": "Connexion à MELCloud refusée",
+			"it": "Accesso a MELCloud rifiutato",
+			"es": "Inicio de sesión en MELCloud rechazado",
+			"pl": "MELCloud odrzucił logowanie",
+			"uk": "MELCloud відхилив вхід",
+			"zh-cn": "MELCloud 登录被拒绝"
+		},
+		"message": {
+			"en": "Automatic login has stopped. Check your MELCloud email and password, update the credentials and restart the instance.",
+			"de": "Die automatische Anmeldung wurde gestoppt. Prüfe E-Mail-Adresse und Passwort, aktualisiere die Zugangsdaten und starte die Instanz neu.",
+			"ru": "Автоматический вход остановлен. Проверьте адрес и пароль MELCloud, обновите данные и перезапустите экземпляр.",
+			"pt": "O acesso automático parou. Verifique o e-mail e a senha do MELCloud, atualize as credenciais e reinicie a instância.",
+			"nl": "Automatisch aanmelden is gestopt. Controleer je e-mailadres en wachtwoord, werk de inloggegevens bij en herstart de instantie.",
+			"fr": "La connexion automatique est suspendue. Vérifiez votre adresse e-mail et votre mot de passe, mettez à jour les identifiants et redémarrez l’instance.",
+			"it": "Accesso automatico interrotto. Verifica e-mail e password, aggiorna le credenziali e riavvia l’istanza.",
+			"es": "Se ha detenido el acceso automático. Revisa el correo y la contraseña, actualiza las credenciales y reinicia la instancia.",
+			"pl": "Automatyczne logowanie zostało zatrzymane. Sprawdź adres e-mail i hasło, popraw dane i uruchom instancję ponownie.",
+			"uk": "Автоматичний вхід зупинено. Перевірте адресу та пароль, оновіть облікові дані й перезапустіть екземпляр.",
+			"zh-cn": "自动登录已停止。请检查邮箱和密码，更新凭据并重启实例。"
+		}
+	},
+	"accountLocked": {
+		"severity": "warning",
+		"lens": "running",
+		"title": {
+			"en": "MELCloud account temporarily locked",
+			"de": "MELCloud-Konto vorübergehend gesperrt",
+			"ru": "Аккаунт MELCloud временно заблокирован",
+			"pt": "Conta MELCloud temporariamente bloqueada",
+			"nl": "MELCloud-account tijdelijk geblokkeerd",
+			"fr": "Compte MELCloud temporairement bloqué",
+			"it": "Account MELCloud temporaneamente bloccato",
+			"es": "Cuenta de MELCloud bloqueada temporalmente",
+			"pl": "Konto MELCloud tymczasowo zablokowane",
+			"uk": "Обліковий запис MELCloud тимчасово заблоковано",
+			"zh-cn": "MELCloud 账号暂时锁定"
+		},
+		"message": {
+			"en": "Check the saved credentials and wait for the automatic retry. Avoid further login attempts during the lockout.",
+			"de": "Prüfe die gespeicherten Zugangsdaten und warte auf den automatischen Versuch. Vermeide weitere Anmeldungen während der Sperre.",
+			"ru": "Проверьте сохранённые данные и дождитесь автоматического повтора. Не пытайтесь войти во время блокировки.",
+			"pt": "Verifique as credenciais e aguarde a nova tentativa automática. Não tente entrar durante o bloqueio.",
+			"nl": "Controleer de opgeslagen gegevens en wacht op de automatische poging. Meld je tijdens de blokkering niet opnieuw aan.",
+			"fr": "Vérifiez les identifiants et attendez la prochaine tentative automatique. Évitez de vous connecter pendant le blocage.",
+			"it": "Verifica le credenziali e attendi il nuovo tentativo automatico. Evita altri accessi durante il blocco.",
+			"es": "Comprueba las credenciales y espera al reintento automático. Evita iniciar sesión durante el bloqueo.",
+			"pl": "Sprawdź dane logowania i poczekaj na automatyczną próbę. Nie loguj się w czasie blokady.",
+			"uk": "Перевірте облікові дані й дочекайтеся автоматичної спроби. Не входьте під час блокування.",
+			"zh-cn": "请检查已保存的凭据并等待自动重试。锁定期间请勿再次尝试登录。"
+		}
+	},
+	"rateLimited": {
+		"severity": "warning",
+		"lens": "running",
+		"title": {
+			"en": "MELCloud request limit reached",
+			"de": "MELCloud-Anfragelimit erreicht",
+			"ru": "Достигнут лимит запросов MELCloud",
+			"pt": "Limite de pedidos ao MELCloud atingido",
+			"nl": "Aanvraaglimiet van MELCloud bereikt",
+			"fr": "Limite de requêtes MELCloud atteinte",
+			"it": "Limite di richieste MELCloud raggiunto",
+			"es": "Límite de solicitudes de MELCloud alcanzado",
+			"pl": "Osiągnięto limit zapytań MELCloud",
+			"uk": "Досягнуто ліміту запитів MELCloud",
+			"zh-cn": "已达到 MELCloud 请求上限"
+		},
+		"message": {
+			"en": "MELCloud is throttling requests (HTTP 429). Increase the polling interval and check how often scripts send commands.",
+			"de": "MELCloud begrenzt die Anfragen (HTTP 429). Erhöhe das Abrufintervall und prüfe, wie oft Skripte Befehle senden.",
+			"ru": "MELCloud ограничивает запросы (HTTP 429). Увеличьте интервал опроса и проверьте частоту команд скриптов.",
+			"pt": "O MELCloud limita os pedidos (HTTP 429). Aumente o intervalo de consulta e verifique a frequência dos comandos dos scripts.",
+			"nl": "MELCloud beperkt aanvragen (HTTP 429). Verleng het opvraaginterval en controleer hoe vaak scripts opdrachten sturen.",
+			"fr": "MELCloud limite les requêtes (HTTP 429). Augmentez l’intervalle et vérifiez la fréquence des commandes des scripts.",
+			"it": "MELCloud limita le richieste (HTTP 429). Aumenta l’intervallo e verifica la frequenza dei comandi degli script.",
+			"es": "MELCloud limita las solicitudes (HTTP 429). Aumenta el intervalo de consulta y revisa la frecuencia de los comandos de los scripts.",
+			"pl": "MELCloud ogranicza zapytania (HTTP 429). Zwiększ odstęp między odczytami i sprawdź częstotliwość poleceń skryptów.",
+			"uk": "MELCloud обмежує запити (HTTP 429). Збільште інтервал опитування та перевірте частоту команд скриптів.",
+			"zh-cn": "MELCloud 限制了请求频率 (HTTP 429)。请延长轮询间隔，检查脚本发送命令的频率。"
+		}
+	},
+	"sessionFailed": {
+		"severity": "warning",
+		"lens": "running",
+		"title": {
+			"en": "MELCloud session unavailable",
+			"de": "MELCloud-Sitzung nicht verfügbar",
+			"ru": "Сеанс MELCloud недоступен",
+			"pt": "Sessão MELCloud indisponível",
+			"nl": "MELCloud-sessie niet beschikbaar",
+			"fr": "Session MELCloud indisponible",
+			"it": "Sessione MELCloud non disponibile",
+			"es": "Sesión de MELCloud no disponible",
+			"pl": "Sesja MELCloud niedostępna",
+			"uk": "Сеанс MELCloud недоступний",
+			"zh-cn": "MELCloud 会话不可用"
+		},
+		"message": {
+			"en": "Repeated attempts to start or renew the session failed. Check internet access and try signing in to the MELCloud app.",
+			"de": "Die Sitzung konnte mehrfach nicht aufgebaut oder erneuert werden. Prüfe den Internetzugang und die Anmeldung in der MELCloud-App.",
+			"ru": "Не удалось создать или продлить сеанс после нескольких попыток. Проверьте интернет и вход в приложение MELCloud.",
+			"pt": "Várias tentativas de iniciar ou renovar a sessão falharam. Verifique a internet e o acesso ao aplicativo MELCloud.",
+			"nl": "Het starten of vernieuwen van de sessie is meermaals mislukt. Controleer internet en de aanmelding in de MELCloud-app.",
+			"fr": "Plusieurs tentatives d’ouverture ou de renouvellement de session ont échoué. Vérifiez Internet et la connexion dans l’application MELCloud.",
+			"it": "Diversi tentativi di avvio o rinnovo della sessione sono falliti. Controlla Internet e l’accesso all’app MELCloud.",
+			"es": "No se ha podido iniciar o renovar la sesión tras varios intentos. Comprueba Internet y el acceso a la aplicación MELCloud.",
+			"pl": "Wielokrotnie nie udało się rozpocząć lub odnowić sesji. Sprawdź internet i logowanie w aplikacji MELCloud.",
+			"uk": "Не вдалося створити або поновити сеанс після кількох спроб. Перевірте інтернет і вхід у застосунок MELCloud.",
+			"zh-cn": "多次尝试建立或续订会话均失败。请检查网络并尝试登录 MELCloud 应用。"
+		}
+	},
+	"deviceRefreshFailed": {
+		"severity": "warning",
+		"lens": "running",
+		"title": {
+			"en": "MELCloud device updates failing",
+			"de": "MELCloud-Geräteabruf fehlgeschlagen",
+			"ru": "Ошибка обновления данных MELCloud",
+			"pt": "Falha ao atualizar dispositivos MELCloud",
+			"nl": "MELCloud-apparaten niet bijgewerkt",
+			"fr": "Échec de mise à jour des appareils MELCloud",
+			"it": "Aggiornamento dispositivi MELCloud non riuscito",
+			"es": "Error al actualizar dispositivos MELCloud",
+			"pl": "Błąd aktualizacji urządzeń MELCloud",
+			"uk": "Помилка оновлення пристроїв MELCloud",
+			"zh-cn": "MELCloud 设备数据更新失败"
+		},
+		"message": {
+			"en": "Device data could not be updated repeatedly. Check the devices in the MELCloud app and review the adapter log.",
+			"de": "Gerätedaten konnten mehrfach nicht aktualisiert werden. Prüfe die Geräte in der MELCloud-App und das Adapterprotokoll.",
+			"ru": "Данные не обновились после нескольких попыток. Проверьте устройства в приложении MELCloud и журнал адаптера.",
+			"pt": "Os dados falharam em várias atualizações. Verifique os dispositivos no aplicativo MELCloud e o registo do adaptador.",
+			"nl": "Het bijwerken van apparaatgegevens is herhaaldelijk mislukt. Controleer de apparaten in de MELCloud-app en het adapterlogboek.",
+			"fr": "Les mises à jour ont échoué plusieurs fois. Vérifiez les appareils dans l’application MELCloud et le journal de l’adaptateur.",
+			"it": "Aggiornamenti non riusciti più volte. Controlla i dispositivi nell’app MELCloud e il registro dell’adattatore.",
+			"es": "La actualización ha fallado varias veces. Revisa los dispositivos en la aplicación MELCloud y el registro del adaptador.",
+			"pl": "Kolejne próby aktualizacji danych nie powiodły się. Sprawdź urządzenia w aplikacji MELCloud i dziennik adaptera.",
+			"uk": "Кілька спроб оновлення даних не вдалися. Перевірте пристрої в застосунку MELCloud і журнал адаптера.",
+			"zh-cn": "多次更新设备数据失败。请检查 MELCloud 应用中的设备和适配器日志。"
+		}
+	},
+	"tlsVerificationDisabled": {
+		"severity": "warning",
+		"lens": "security",
+		"title": {
+			"en": "TLS certificate verification disabled",
+			"de": "TLS-Zertifikatsprüfung deaktiviert",
+			"ru": "Проверка сертификата TLS отключена",
+			"pt": "Verificação de certificado TLS desativada",
+			"nl": "TLS-certificaatcontrole uitgeschakeld",
+			"fr": "Vérification du certificat TLS désactivée",
+			"it": "Verifica del certificato TLS disattivata",
+			"es": "Verificación del certificado TLS desactivada",
+			"pl": "Weryfikacja certyfikatu TLS wyłączona",
+			"uk": "Перевірку сертифіката TLS вимкнено",
+			"zh-cn": "TLS 证书验证已关闭"
+		},
+		"message": {
+			"en": "Disable “Ignore SSL errors” in the instance settings. Check the system clock and trusted certificates if the connection fails.",
+			"de": "Deaktiviere „SSL-Fehler ignorieren“ in den Instanzeinstellungen. Prüfe bei Verbindungsfehlern Systemzeit und vertrauenswürdige Zertifikate.",
+			"ru": "Отключите игнорирование ошибок SSL. При сбое подключения проверьте системное время и доверенные сертификаты.",
+			"pt": "Desative a opção de ignorar erros SSL. Se a conexão falhar, verifique a hora do sistema e os certificados confiáveis.",
+			"nl": "Schakel het negeren van SSL-fouten uit. Controleer bij problemen de systeemklok en vertrouwde certificaten.",
+			"fr": "Désactivez l’option qui ignore les erreurs SSL. En cas d’échec, vérifiez l’horloge et les certificats de confiance.",
+			"it": "Disattiva l’opzione per ignorare gli errori SSL. Se la connessione fallisce, verifica l’ora di sistema e i certificati attendibili.",
+			"es": "Desactiva la opción de ignorar errores SSL. Si falla la conexión, revisa el reloj y los certificados de confianza.",
+			"pl": "Wyłącz ignorowanie błędów SSL. W razie problemów sprawdź czas systemowy i zaufane certyfikaty.",
+			"uk": "Вимкніть ігнорування помилок SSL. За проблем із підключенням перевірте системний час і довірені сертифікати.",
+			"zh-cn": "请关闭“忽略 SSL 错误”。如果连接失败，请检查系统时间和受信任的证书。"
+		}
+	}
+}

@@ -29,6 +29,15 @@ Das Abrufintervall beträgt mindestens fünf Minuten. Der nächste Abruf beginnt
 Für jede Cloud-Anfrage gilt ein Zeitlimit von 30 Sekunden. Bei vorübergehenden Fehlern wiederholt der Adapter auch die erste Anmeldung, den ersten Geräteabruf und die Sitzungserneuerung. Die Wartezeit steigt von einem auf zwei und dann vier Intervalle, danach auf eine Stunde. Sie beträgt höchstens eine Stunde, außer wenn das eingestellte Intervall länger ist oder MELCloud eine längere Pause verlangt. Bei HTTP 429 gilt zusätzlich die Wartezeit aus `Retry-After`, ohne gültige Angabe mindestens eine Stunde. Eine vorübergehende Kontosperre führt ebenfalls zu mindestens einer Stunde Pause. Bei abgewiesenen Zugangsdaten prüfe die Konfiguration und aktualisiere die Zugangsdaten oder starte die Instanz nach der Korrektur neu. Bei abgelaufener Sitzung meldet sich der Adapter erneut an. Fehlgeschlagene Steuerbefehle werden nicht automatisch wiederholt.
 Als erweiterte Option kann definiert werden, ob SSL-Fehler bei der Kommunikation mit der Cloud ignoriert werden sollen. Aktivieren Sie dies nur, wenn Sie wissen, was es bedeutet. Normalerweise wird diese Option nicht benötigt!
 
+## Systemzustand
+
+Über „Systemzustand“ in unterstützten Admin-Versionen kannst du mit „Erneut prüfen“ die aktuellen Meldungen abrufen. Der Adapter beantwortet `getHealth` ohne zusätzliche MELCloud-Anfrage.
+
+- **Zugangsdaten fehlen oder Anmeldung abgelehnt** — Prüfe die ausgewählten zentralen Zugangsdaten oder die hinterlegte E-Mail-Adresse und das Passwort. Starte die Instanz nach einer Korrektur neu.
+- **Konto gesperrt oder Anfragelimit erreicht** — Warte die Sperrfrist ab. Bei HTTP 429 erhöhe das Abrufintervall und prüfe, wie oft Skripte Befehle senden.
+- **Sitzung oder Geräteabruf fehlgeschlagen** — Nach drei aufeinanderfolgenden Fehlern prüfe den Internetzugang, die MELCloud-App und das Adapterprotokoll.
+- **TLS-Zertifikatsprüfung deaktiviert** — Deaktiviere „SSL-Fehler ignorieren“. Prüfe bei Bedarf Systemzeit und vertrauenswürdige Zertifikate.
+
 ## Objekte
 
 Steuerbefehle werden pro Gerät nacheinander verarbeitet. Entspricht der gewünschte Wert bereits dem bekannten Gerätezustand, bestätigt der Adapter ihn mit `ack: true`. Bei einem Fehler schreibt er den letzten bekannten Wert zurück. Ist kein bestätigter Wert verfügbar, bleibt der Befehl bis zur nächsten Gerätemeldung unbestätigt. Berichtstasten werden auch bei einem Fehler auf `false` zurückgesetzt.

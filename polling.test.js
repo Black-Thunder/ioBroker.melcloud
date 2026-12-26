@@ -2,6 +2,11 @@
 
 const assert = require("node:assert/strict");
 const proxyquire = require("proxyquire");
+const { getHealth } = require("./lib/health");
+
+function healthChecks(cloud) {
+	return getHealth({ cloud, config: cloud.adapter.config, credentialsUnavailable: false }).map(item => item.check);
+}
 
 const minute = 60000;
 const hour = 60 * minute;
@@ -98,8 +103,10 @@ describe("MELCloud polling and session recovery", () => {
 		await platform.runCycle();
 		for (const minutes of [5, 10, 20, 60]) {
 			assert.equal(delay(), minutes * minute);
+			assert.deepEqual(healthChecks(platform), minutes >= 20 ? ["sessionFailed"] : []);
 			await tick();
 		}
+		assert.deepEqual(healthChecks(platform), []);
 		assert.ok(delay() >= 5 * minute && delay() < 5 * minute + 5000);
 		replies.push(new Error("offline"));
 		await tick();
@@ -131,7 +138,10 @@ describe("MELCloud polling and session recovery", () => {
 		await platform.runCycle();
 		assert.equal(delay(), 5 * minute);
 		await tick();
-		assert.deepEqual(calls.map(call => call.method), ["login", "get", "get"]);
+		assert.deepEqual(
+			calls.map(call => call.method),
+			["login", "get", "get"],
+		);
 		assert.equal(delay(), 12 * hour - 5 * minute);
 	});
 
@@ -142,10 +152,27 @@ describe("MELCloud polling and session recovery", () => {
 		await invalid.platform.runCycle();
 		assert.equal(invalid.calls.length, 1);
 		assert.equal(invalid.timers.size, 0);
+		assert.deepEqual(healthChecks(invalid.platform), ["loginRejected"]);
 		const locked = setup();
 		locked.replies.push(() => ok({ ErrorId: 6 }));
 		await locked.platform.runCycle();
 		assert.equal(locked.delay(), hour);
+		assert.deepEqual(healthChecks(locked.platform), ["accountLocked"]);
+		await locked.tick();
+		assert.deepEqual(healthChecks(locked.platform), []);
+	});
+
+	it("reports persistent device refresh failures until the next successful poll", async () => {
+		const { platform, tick, replies } = setup();
+		await platform.runCycle();
+		replies.push(...Array(3).fill(new Error("offline")));
+		await tick();
+		assert.deepEqual(healthChecks(platform), []);
+		await tick();
+		await tick();
+		assert.deepEqual(healthChecks(platform), ["deviceRefreshFailed"]);
+		await tick();
+		assert.deepEqual(healthChecks(platform), []);
 	});
 
 	it("renews the session without polling and retries a failed renewal", async () => {
@@ -173,6 +200,7 @@ describe("MELCloud polling and session recovery", () => {
 			replies.push(login, failure(429, String(header)));
 			await platform.runCycle();
 			assert.equal(delay(), expected);
+			assert.deepEqual(healthChecks(platform), ["rateLimited"]);
 			await assert.rejects(platform.request("test", "{}"));
 			assert.equal(calls.length, 2);
 		}

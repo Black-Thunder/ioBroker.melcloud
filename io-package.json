@@ -143,6 +143,9 @@
 		"mode": "daemon",
 		"type": "climate-control",
 		"compact": true,
+		"supportedMessages": {
+			"health": true
+		},
 		"connectionType": "cloud",
 		"dataSource": "poll",
 		"adminUI": {
