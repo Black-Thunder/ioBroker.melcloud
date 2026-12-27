@@ -1,3 +1,7 @@
 {
-	"plugins": ["iobroker", "license", "manual-review"]
+	"plugins": ["iobroker", "license", "manual-review"],
+	"updateLockfile": false,
+	"exec": {
+		"after_edit": "node scripts/update-lockfile-version.cjs"
+	}
 }

@@ -50,6 +50,7 @@ Session and device refresh warnings appear after three consecutive failures. Adm
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+
 ### 4.1.0 (2026-12-26)
 
 - (Black-Thunder) Added `getHealth` for MELCloud account, polling and TLS issues in Admin's system health check.

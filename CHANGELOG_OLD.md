@@ -1,8 +1,8 @@
 # Older changes
+
 ## 3.0.2 (2025-12-07)
 
 - (Black-Thunder) Dependencies were updated
-
 
 ## 3.0.1 (2025-08-13)
 

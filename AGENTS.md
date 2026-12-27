@@ -12,21 +12,21 @@ This published adapter connects ioBroker to Mitsubishi Electric MELCloud.
 Use CommonJS JavaScript with JSDoc and APIs available in Node.js 22.
 TypeScript checks the JavaScript sources without emitting files. There is no build step.
 
-| Path | Responsibility |
-| --- | --- |
-| `main.js` | Adapter lifecycle, credentials, connection status, subscriptions and state changes |
-| `lib/melcloudPlatform.js` | MELCloud login, discovery, device management and polling |
-| `lib/melcloudBaseDevice.js` | Shared device behavior, objects and states |
-| `lib/melcloudAtaDevice.js` | Air-to-air units (ATA) |
-| `lib/melcloudAtwDevice.js` | Air-to-water units (ATW) |
-| `lib/melcloudErvDevice.js` | Energy recovery ventilation units (ERV) |
-| `lib/commonDefines.js` | Shared constants and definitions |
-| `io-package.json` | Adapter metadata, dependencies, native defaults and instance objects |
-| `lib/adapter-config.d.ts` | Configuration types inferred from `io-package.json` |
-| `admin/jsonConfig.json`, `admin/i18n/` | Admin settings and translations |
-| `package.json`, `package-lock.json` | npm scripts, dependencies and locked versions |
-| `test/` | Mocha setup, package checks and js-controller integration tests |
-| `.github/workflows/test-and-release.yml` | CI and release workflow |
+| Path                                     | Responsibility                                                                     |
+| ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| `main.js`                                | Adapter lifecycle, credentials, connection status, subscriptions and state changes |
+| `lib/melcloudPlatform.js`                | MELCloud login, discovery, device management and polling                           |
+| `lib/melcloudBaseDevice.js`              | Shared device behavior, objects and states                                         |
+| `lib/melcloudAtaDevice.js`               | Air-to-air units (ATA)                                                             |
+| `lib/melcloudAtwDevice.js`               | Air-to-water units (ATW)                                                           |
+| `lib/melcloudErvDevice.js`               | Energy recovery ventilation units (ERV)                                            |
+| `lib/commonDefines.js`                   | Shared constants and definitions                                                   |
+| `io-package.json`                        | Adapter metadata, dependencies, native defaults and instance objects               |
+| `lib/adapter-config.d.ts`                | Configuration types inferred from `io-package.json`                                |
+| `admin/jsonConfig.json`, `admin/i18n/`   | Admin settings and translations                                                    |
+| `package.json`, `package-lock.json`      | npm scripts, dependencies and locked versions                                      |
+| `test/`                                  | Mocha setup, package checks and js-controller integration tests                    |
+| `.github/workflows/test-and-release.yml` | CI and release workflow                                                            |
 
 ## Scope and compatibility
 
@@ -113,13 +113,13 @@ After every change to `package-lock.json`, run `npm ci --dry-run` from the
 repository root before committing. If it fails, resolve the error and rerun
 the check successfully before committing.
 
-| Command | Purpose |
-| --- | --- |
-| `npm run check` | Type-check JavaScript and declarations using `tsconfig.check.json` |
-| `npm run lint` | Run ESLint |
-| `npm run test:js` | Run Mocha unit tests |
-| `npm run test:package` | Validate package metadata |
-| `npm test` | Run both unit and package tests |
+| Command                    | Purpose                                                               |
+| -------------------------- | --------------------------------------------------------------------- |
+| `npm run check`            | Type-check JavaScript and declarations using `tsconfig.check.json`    |
+| `npm run lint`             | Run ESLint                                                            |
+| `npm run test:js`          | Run Mocha unit tests                                                  |
+| `npm run test:package`     | Validate package metadata                                             |
+| `npm test`                 | Run both unit and package tests                                       |
 | `npm run test:integration` | Start the adapter with a real js-controller using `@iobroker/testing` |
 
 - Add focused `*.test.js` tests alongside the affected code. Follow the Mocha
@@ -137,9 +137,9 @@ the check successfully before committing.
 - For substantial packaging or release changes, also run the repository checker
   with network access from the project root.
 
-  ```sh
-  npx @iobroker/repochecker https://github.com/Black-Thunder/ioBroker.melcloud --local
-  ```
+    ```sh
+    npx @iobroker/repochecker https://github.com/Black-Thunder/ioBroker.melcloud --local
+    ```
 
 Report what changed, which checks ran, any failures or skipped checks and
 any remaining compatibility risks. Distinguish mocked tests from live validation.
