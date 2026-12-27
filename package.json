@@ -69,7 +69,7 @@
 		"lint:fix": "eslint -c eslint.config.mjs . --fix",
 		"release": "release-script",
 		"translate": "translate-adapter",
-		"fix": "npm run lint:fix && npx prettier --write ."
+		"fix": "npm run lint:fix && npx prettier --write . \"!package.json\" \"!package-lock.json\""
 	},
 	"bugs": {
 		"url": "https://github.com/Black-Thunder/ioBroker.melcloud/issues"
