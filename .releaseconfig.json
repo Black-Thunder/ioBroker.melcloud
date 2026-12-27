@@ -2,6 +2,7 @@
 	"plugins": ["iobroker", "license", "manual-review"],
 	"updateLockfile": false,
 	"exec": {
-		"after_edit": "node scripts/update-lockfile-version.cjs"
+		"before_commit": "node scripts/release-lockfile.js update",
+		"commit": "node scripts/release-lockfile.js verify"
 	}
 }
